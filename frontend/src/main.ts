@@ -1,5 +1,4 @@
 import { addProtocol, Map, ScaleControl, setWorkerUrl } from "maplibre-gl";
-import type { AddProtocolAction } from "maplibre-gl";
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import './style.scss';
@@ -9,6 +8,7 @@ import MeasureControl from './tools/measure.js';
 
 import { FetchSource, PMTiles, Protocol, type Source } from 'pmtiles';
 import { pmtilesDecompress } from './PmTilesDecompress.js';
+import { createPmtilesProtocol } from './PmTilesProtocol.js';
 import { makeLocationsClickable } from "./tools/location-popup.js";
 import { addRightClickMenu } from "./tools/right-click-menu.js";
 import { CachedSource } from "./CachedPmTiles.js";
@@ -37,7 +37,7 @@ if(indexedDB) {
   }
 }
 pmtilesProt.add(new PMTiles(pmtilesSource, undefined, pmtilesDecompress));
-addProtocol("pmtiles", pmtilesProt.tilev4 as AddProtocolAction);
+addProtocol("pmtiles", createPmtilesProtocol(pmtilesProt));
 setWorkerUrl(workerUrl);
 
 /******************************* update style according to option *******************************/

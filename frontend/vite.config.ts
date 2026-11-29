@@ -16,7 +16,7 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
   // Development may run on any port (Vite increments if 5173 is busy). Use
   // origin-relative URLs so the assets are fetched from the server that served
   // the app instead of a hard-coded localhost port.
-  const host = mode=='development'?'':'https://map.pathfinderwiki.com';
+  const host = mode=='development'?`http://localhost:5173`:'https://map.pathfinderwiki.com';
   const dataHash = mode=='development'?'latest':Math.floor(Date.now() / 1000);
   const compiledStyle = style(host, dataHash);
   
