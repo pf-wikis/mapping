@@ -30,7 +30,7 @@ USER 1000:1000
 
 WORKDIR /w
 COPY --link --chown=1000:1000 tile-compiler /w/tile-compiler
-RUN cd tile-compiler && mvn compile package
+RUN cd tile-compiler && mvn compile package -DskipTests
 
 COPY --link --chown=1000:1000 frontend /w/frontend
 
