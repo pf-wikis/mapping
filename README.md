@@ -6,7 +6,7 @@ This repo contains the source code and project support files for the interactive
 - the [maplibre-gl-js](https://maplibre.org/maplibre-gl-js/) frontend and related plugins for viewing the PMTiles file as an interactive map
 - city and point-of-interest positions as GeoJSON files, and a Java `wiki-downloader` bot that routinely fetches and compiles those coordinates from PathfinderWiki articles
 - a [QGIS](https://qgis.org/en/site/) project file for georeferencing source images and modifying mapping-data contents
-- [DVC](https://dvc.org/) metadata files for raster source map images, which are stored in separate, secure external storage requiring permission to access
+- [DVC](https://dvc.org/) metadata files for raster source map images, which are stored in a private Google Drive folder requiring permission to access
 
 To view the current map, go to https://map.pathfinderwiki.com.
 
@@ -87,9 +87,12 @@ Geometry in the `mapping-data` repository is created by project volunteers who a
 If you have been granted permission to access these raster maps, you can download them by following these steps:
 
 1. Download and install [DVC](https://dvc.org/).
-2. Run ```dvc remote modify --local webdav password THEPASSWORD```
+2. Configure the Google Drive client secret that was provided along with your access:
+   ```sh
+   dvc remote modify --local gdrive gdrive_client_secret THESECRET
+   ```
 3. Within this repository's root, run ```dvc install```. This sets up automatic git hooks so that DVC pushes content when you push with git.
-4. Run ```dvc pull``` to download the images. If this is your first time pulling images, you will have to authenticate with the account that has been granted access to the external map storage.
+4. Run ```dvc pull``` to download the images. The first time, DVC opens a browser window to authorize access; sign in with the Google account that has been granted access to the shared map storage folder.
 
 Georeferencing these images is a complex and subjective process that requires coordination with other volunteers. To request access or coordinate georeferencing efforts, please join the [PathfinderWiki Discord server's](https://discord.gg/xueae4g) [`#golarion-mapping` channel](https://discord.com/channels/499368889176555520/1133657894181671023).
 

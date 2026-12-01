@@ -1,4 +1,4 @@
-# This workflow will check commits to contain no images and if dvc is up to date
+# This workflow checks that commits do not contain tracked raster images
 
 name: Check Commit
 on:
@@ -17,14 +17,3 @@ jobs:
         [ ! -n "$(find . -name '*.jpg' -print)" ]
         [ ! -n "$(find . -name '*.tif' -print)" ]
         [ ! -n "$(find . -name '*.webp' -print)" ]
-    - name: Install dvc
-      run: sudo snap install dvc --classic
-    - name: Setup dvc
-      run: |
-        dvc remote modify --local webdav password "${{ secrets.WEBDAVPW }}"
-        dvc remote modify --local webdav custom_auth_header "anti-protection: ${{ secrets.ANTI_PROTECTION_SECRET }}"
-        dvc config -l
-    - name: Check if dvc pull works
-      run: |
-        dvc pull
-        dvc checkout
