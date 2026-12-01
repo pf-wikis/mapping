@@ -163,7 +163,10 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
       proxy: {
         // Use remote data from production map
         '/latest/sprites': 'https://map.pathfinderwiki.com',
-        //'/latest/golarion.pmtiles': 'https://map.pathfinderwiki.com',
+        // To use production data in dev, proxy every
+        // /latest/golarion-*.pmtiles chunk. The build-generated chunk list is
+        // in frontend/gen, so there is no runtime manifest to proxy.
+        //'/latest/golarion-': 'https://map.pathfinderwiki.com',
         '/latest/search.json': 'https://map.pathfinderwiki.com',
       }
     }

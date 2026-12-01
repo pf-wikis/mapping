@@ -27,17 +27,13 @@ setTimeout(async ()=>{
 
 
 export class CachedSource implements Source {
-  fetcher: FetchSource;
+  fetcher: Source;
   dbPromise: Promise<FileSystemDirectoryHandle> | undefined;
   private useCache = buildId !== 'latest';
   private pendingWrites = new Set<string>();
 
-  constructor(url:string) {
-    //if this url does not match the one in style we do not cache!!!
-    if(url.startsWith('pmtiles://'))
-      url = url.substring(10);
-
-    this.fetcher = new FetchSource(url);
+  constructor(fetcher:Source) {
+    this.fetcher = fetcher;
     this.getBytes = this.loadWeb.bind(this);
 
     if(this.useCache) {
@@ -48,7 +44,7 @@ export class CachedSource implements Source {
         //we want to try loading from the cache first
         this.getBytes = (offset: number, length: number, signal?: AbortSignal, etag?: string) => this.loadCacheStore(db, offset, length, signal, etag);
       }).catch(e => {
-        //if the db fails we load directly from web
+        //if the db fails we fall back to the wrapped source
         this.getBytes = this.loadWeb.bind(this);
         console.log(e)
       });
@@ -107,7 +103,7 @@ export class CachedSource implements Source {
         console.warn(`Failed to cache tile range ${key}`, e);
       }
     }, () => {
-      //the web request failed, so there is nothing to cache
+      //the source request failed, so there is nothing to cache
     }).finally(() => this.pendingWrites.delete(key));
 
     return loaded

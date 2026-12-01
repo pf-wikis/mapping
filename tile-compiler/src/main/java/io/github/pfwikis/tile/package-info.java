@@ -133,9 +133,9 @@
  *       tiles. Planetiler's generic archive writer retains boxed entry objects
  *       for every tile entry and performs more format-independent work.</li>
  *   <li><b>Compression is independent of tiling.</b> Tile payloads are compressed
- *       as a whole with gzip at the best level. This changes only the stored
- *       bytes, not the decoded MLT content or the deduplication of identical
- *       tiles.</li>
+ *       as a whole with raw DEFLATE at the best level. This changes only the
+ *       stored bytes, not the decoded MLT content or the deduplication of
+ *       identical tiles.</li>
  *   <li><b>Tiling strategy.</b> Layers are processed one at a time so prepared
  *       source geometry can be released early; features, large polygon tiles and
  *       fill decomposition are parallelized; big features no longer become a
@@ -158,9 +158,10 @@
  * table ({@code outlineFeatureTableNames("ALL")}) so clients can still
  * reconstruct polygon rings.
  *
- * <p>PMTiles tile payloads use gzip with {@code Deflater.BEST_COMPRESSION}.
- * Directories and JSON metadata keep the default level: their best-level
- * compression costs tens of seconds for well under 0.1% of the archive.
+ * <p>PMTiles tile payloads use raw DEFLATE with {@code Deflater.BEST_COMPRESSION}
+ * and are declared as compression 0; the frontend decompressor inflates them.
+ * Directories and JSON metadata are gzip-compressed at the default level: their
+ * best-level compression costs tens of seconds for well under 0.1% of the archive.
  *
  * <p>Other MLT size options were measured and deliberately not enabled: FastPFOR
  * increases size by about 7% and slows encoding substantially, FSST is neutral,

@@ -6,12 +6,9 @@ import './style.scss';
 import style from 'virtual:style';
 import MeasureControl from './tools/measure.js';
 
-import { FetchSource, PMTiles, Protocol, type Source } from 'pmtiles';
-import { pmtilesDecompress } from './PmTilesDecompress.js';
-import { createPmtilesProtocol } from './PmTilesProtocol.js';
+import { createPmtilesProtocol } from './pm/PmTilesProtocol.js';
 import { makeLocationsClickable } from "./tools/location-popup.js";
 import { addRightClickMenu } from "./tools/right-click-menu.js";
-import { CachedSource } from "./CachedPmTiles.js";
 import { CompactAttributionControl } from "./tools/CompactAttributionControl.js";
 import { GolarionMap } from "./tools/GolarionMap.js";
 import TimeSliderControl from "./tools/TimeSliderControl.js";
@@ -22,22 +19,8 @@ import NewTab from "./tools/NewTab.js";
 
 var root = `${location.protocol}//${location.host}`;
 
-let pmtilesProt = new Protocol({errorOnMissingTile: false});
-//add custom tile caching
-let sourceUrl: string = style.sources.golarion.url;
-if(sourceUrl.startsWith("pmtiles://"))
-  sourceUrl = sourceUrl.substring(10);
-let pmtilesSource: Source = new FetchSource(sourceUrl);
-if(indexedDB) {
-  try {
-    pmtilesSource = new CachedSource(sourceUrl);
-  } catch(e) {
-    console.log("Failed to initialize IndexDB cache")
-    console.log(e)
-  }
-}
-pmtilesProt.add(new PMTiles(pmtilesSource, undefined, pmtilesDecompress));
-addProtocol("pmtiles", createPmtilesProtocol(pmtilesProt));
+
+addProtocol("pmtiles", createPmtilesProtocol());
 setWorkerUrl(workerUrl);
 
 /******************************* update style according to option *******************************/

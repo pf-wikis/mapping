@@ -1,6 +1,7 @@
 package io.github.pfwikis.layercompiler.steps;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -16,6 +17,7 @@ import io.github.pfwikis.model.FeatureCollection;
 import io.github.pfwikis.model.Geometry;
 import io.github.pfwikis.model.LngLat;
 import io.github.pfwikis.tile.MltPmtilesCompiler;
+import io.github.pfwikis.tile.PmtilesSplitter;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -41,16 +43,23 @@ public class CompileTiles extends StepExecutor {
     		.stream()
     		.filter(l -> !l.getKey().equals("time-meta"))
     		.forEach(e -> layers.put(e.getKey(), shift(e.getValue().toFeatureCollection())));
-    	new MltPmtilesCompiler().compile(
-    		layers,
-    		maxZoom,
-    		new File(Ctx.INSTANCE.getOptions().targetDirectory(), filename+"."+extension).toPath()
+    	var output = new File(Ctx.INSTANCE.getOptions().targetDirectory(), filename+"."+extension).toPath();
+    	new MltPmtilesCompiler().compile(layers, maxZoom, output);
+
+    	var split = PmtilesSplitter.split(output);
+    	log.info("Split PMTiles archive into {} chunk(s)", split.chunks().size());
+    	var genDirectory = Ctx.INSTANCE.getOptions().targetGenDirectory().toPath();
+    	Files.createDirectories(genDirectory);
+    	PmtilesSplitter.writeTypescriptMetadata(
+    		genDirectory.resolve("pmtiles-meta-"+filename+".ts"),
+    		split
     	);
 
         return Content.empty();
     }
     
-    //hopefully this is just a temporary workaround until planetiler fixes https://github.com/onthegomap/planetiler/issues/1588
+    // Shift geometries whose longitudes all lie outside [-180, 180] back into
+    // the normal range before tiling.
     private FeatureCollection shift(FeatureCollection fc) {
     	for(var f:fc.getFeatures()) {
     		if(f.getGeometry().streamPoints().allMatch(p->p.lng()>180)) {

@@ -1,4 +1,4 @@
-export const maxZoomWithData = 16;
+export const maxZoomWithData = 7;
 export const Prop = {
   angle: 'angle',
   borderType: 'borderType',
@@ -28,40 +28,40 @@ export const propsMeta = {
         "name" : "borderType",
         "maxNumber" : 5,
         "minNumber" : 1,
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       },
       "export" : {
         "name" : "export",
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
+        "maxNumber" : 7,
         "minNumber" : 5,
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       },
       "export_tileMinzoom" : {
         "name" : "export_tileMinzoom",
         "maxNumber" : 0,
         "minNumber" : 0,
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       },
       "timeIndexEnd" : {
         "name" : "timeIndexEnd",
         "maxNumber" : 1,
         "minNumber" : -14,
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       },
       "timeIndexStart" : {
         "name" : "timeIndexStart",
         "maxNumber" : 0,
         "minNumber" : -16,
-        "nonNullEntries" : 890,
+        "nonNullEntries" : 888,
         "nullEntries" : 0
       }
     }
@@ -71,26 +71,26 @@ export const propsMeta = {
     "props" : {
       "color" : {
         "name" : "color",
-        "nonNullEntries" : 396,
+        "nonNullEntries" : 288,
         "nullEntries" : 0
       },
       "export" : {
         "name" : "export",
-        "nonNullEntries" : 396,
+        "nonNullEntries" : 288,
         "nullEntries" : 0
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
-        "minNumber" : 16,
-        "nonNullEntries" : 396,
+        "maxNumber" : 7,
+        "minNumber" : 7,
+        "nonNullEntries" : 288,
         "nullEntries" : 0
       },
       "export_tileMinzoom" : {
         "name" : "export_tileMinzoom",
         "maxNumber" : 0,
         "minNumber" : 0,
-        "nonNullEntries" : 396,
+        "nonNullEntries" : 288,
         "nullEntries" : 0
       }
     }
@@ -105,8 +105,8 @@ export const propsMeta = {
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
-        "minNumber" : 16,
+        "maxNumber" : 7,
+        "minNumber" : 7,
         "nonNullEntries" : 1099,
         "nullEntries" : 0
       },
@@ -146,60 +146,60 @@ export const propsMeta = {
         "maxNumber" : 90,
         "minNumber" : -90,
         "nonNullEntries" : 824,
-        "nullEntries" : 1031
+        "nullEntries" : 185
       },
       "color" : {
         "name" : "color",
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "export" : {
         "name" : "export",
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
+        "maxNumber" : 7,
         "minNumber" : 1,
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "export_tileMinzoom" : {
         "name" : "export_tileMinzoom",
-        "maxNumber" : 16,
+        "maxNumber" : 7,
         "minNumber" : 0,
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "halo" : {
         "name" : "halo",
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "label" : {
         "name" : "label",
-        "nonNullEntries" : 1855,
+        "nonNullEntries" : 1009,
         "nullEntries" : 0
       },
       "maxzoom" : {
         "name" : "maxzoom",
-        "maxNumber" : 22,
-        "minNumber" : 17,
-        "nonNullEntries" : 713,
-        "nullEntries" : 1142
+        "maxNumber" : 21,
+        "minNumber" : 8,
+        "nonNullEntries" : 878,
+        "nullEntries" : 131
       },
       "minzoom" : {
         "name" : "minzoom",
-        "maxNumber" : 19,
-        "minNumber" : 17,
-        "nonNullEntries" : 358,
-        "nullEntries" : 1497
+        "maxNumber" : 18,
+        "minNumber" : 8,
+        "nonNullEntries" : 548,
+        "nullEntries" : 461
       },
       "type" : {
         "name" : "type",
         "nonNullEntries" : 149,
-        "nullEntries" : 1706
+        "nullEntries" : 860
       }
     }
   },
@@ -218,8 +218,8 @@ export const propsMeta = {
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
-        "minNumber" : 16,
+        "maxNumber" : 7,
+        "minNumber" : 7,
         "nonNullEntries" : 292,
         "nullEntries" : 0
       },
@@ -247,45 +247,45 @@ export const propsMeta = {
     "props" : {
       "export" : {
         "name" : "export",
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
-        "maxNumber" : 16,
+        "maxNumber" : 7,
         "minNumber" : 2,
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "export_tileMinzoom" : {
         "name" : "export_tileMinzoom",
-        "maxNumber" : 16,
+        "maxNumber" : 7,
         "minNumber" : 2,
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "fid" : {
         "name" : "fid",
-        "maxNumber" : 2147213884,
-        "minNumber" : 26743,
-        "nonNullEntries" : 3858,
+        "maxNumber" : 2146737791,
+        "minNumber" : 34837,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "icon" : {
         "name" : "icon",
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "label" : {
         "name" : "label",
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       },
       "pregroupMinzoom" : {
         "name" : "pregroupMinzoom",
         "maxNumber" : 4,
         "minNumber" : 2,
-        "nonNullEntries" : 3858,
+        "nonNullEntries" : 2397,
         "nullEntries" : 0
       }
     }
@@ -402,45 +402,45 @@ export const propsMeta = {
         "name" : "angle",
         "maxNumber" : 71,
         "minNumber" : 0,
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "export" : {
         "name" : "export",
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "export_tileMaxzoom" : {
         "name" : "export_tileMaxzoom",
         "maxNumber" : 3,
         "minNumber" : 3,
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "export_tileMinzoom" : {
         "name" : "export_tileMinzoom",
         "maxNumber" : 1,
         "minNumber" : 1,
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "label" : {
         "name" : "label",
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "timeIndexEnd" : {
         "name" : "timeIndexEnd",
         "maxNumber" : 1,
         "minNumber" : -3,
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       },
       "timeIndexStart" : {
         "name" : "timeIndexStart",
         "maxNumber" : 0,
         "minNumber" : -6,
-        "nonNullEntries" : 13,
+        "nonNullEntries" : 14,
         "nullEntries" : 0
       }
     }
