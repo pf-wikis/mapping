@@ -97,6 +97,73 @@ public class HillshadeGridTest {
     }
 
     @Test
+    public void testCombinedHillsMountainsAndLocationBumps() throws Exception {
+        GeometryFactory gf = new GeometryFactory();
+        Polygon hill = gf.createPolygon(new Coordinate[]{
+            new Coordinate(2, 2), new Coordinate(8, 2), new Coordinate(8, 8),
+            new Coordinate(2, 8), new Coordinate(2, 2)
+        });
+        Polygon mountain = gf.createPolygon(new Coordinate[]{
+            new Coordinate(12, 2), new Coordinate(18, 2), new Coordinate(18, 8),
+            new Coordinate(12, 8), new Coordinate(12, 2)
+        });
+
+        var hillConfig = new HillshadeGrid.TerrainConfig(60, 1.0, 0.3, 0, 17, false);
+        var mountainConfig = new HillshadeGrid.TerrainConfig(150, 0.8, 1.0, 10, 23, true);
+        List<HillshadeGrid.TerrainFeature> features = List.of(
+            new HillshadeGrid.TerrainFeature(hill, HillshadeGrid.TerrainType.HILL),
+            new HillshadeGrid.TerrainFeature(mountain, HillshadeGrid.TerrainType.MOUNTAIN)
+        );
+
+        HillshadeGrid withoutPeak = new HillshadeGrid(
+            200, 200, 0, 20, 0, 20,
+            features, hillConfig, mountainConfig, List.of()
+        );
+        float hillElevation = withoutPeak.elevationAt(5, 5);
+        float mountainElevation = withoutPeak.elevationAt(15, 5);
+
+        assertTrue(hillElevation > 0, "Hills should contribute noise elevation");
+        assertTrue(mountainElevation > hillElevation, "Mountain slope should be above hill noise");
+
+        HillshadeGrid withPeak = new HillshadeGrid(
+            200, 200, 0, 20, 0, 20,
+            features, hillConfig, mountainConfig,
+            List.of(new HillshadeGrid.TerrainBump(new Coordinate(15, 5), 255, 0.5))
+        );
+        assertTrue(withPeak.elevationAt(15, 5) > mountainElevation,
+            "Mountain/volcano locations should rise above the mountain slope");
+    }
+
+    @Test
+    public void testHillAndMountainMaximumHeights() {
+        GeometryFactory gf = new GeometryFactory();
+        Polygon hill = gf.createPolygon(new Coordinate[]{
+            new Coordinate(2, 2), new Coordinate(8, 2), new Coordinate(8, 8),
+            new Coordinate(2, 8), new Coordinate(2, 2)
+        });
+        Polygon mountain = gf.createPolygon(new Coordinate[]{
+            new Coordinate(12, 2), new Coordinate(18, 2), new Coordinate(18, 8),
+            new Coordinate(12, 8), new Coordinate(12, 2)
+        });
+
+        var hillConfig = new HillshadeGrid.TerrainConfig(2000, 1.0, 0.35, 0, 17, false);
+        var mountainConfig = new HillshadeGrid.TerrainConfig(8000, 0.7, 1.2, 800, 23, true);
+        HillshadeGrid grid = new HillshadeGrid(
+            200, 200, 0, 20, 0, 20,
+            List.of(
+                new HillshadeGrid.TerrainFeature(hill, HillshadeGrid.TerrainType.HILL),
+                new HillshadeGrid.TerrainFeature(mountain, HillshadeGrid.TerrainType.MOUNTAIN)),
+            hillConfig, mountainConfig, List.of());
+
+        float hillElevation = grid.elevationAt(5, 5);
+        float mountainElevation = grid.elevationAt(15, 5);
+        assertTrue(hillElevation > 0 && hillElevation <= 2000,
+            "Hill elevation should be in 0..2000, got " + hillElevation);
+        assertTrue(mountainElevation > hillElevation && mountainElevation <= 8000,
+            "Mountain elevation should be above the hill and at most 8000, got " + mountainElevation);
+    }
+
+    @Test
     public void testTerrariumRoundTrip() {
         for (int elev = 0; elev <= 255; elev++) {
             int[] rgb = HillshadeGrid.encodeTerrarium(elev);
@@ -188,23 +255,13 @@ public class HillshadeGridTest {
     }
 
     @Test
-    public void testEmptyTileSkipping() throws Exception {
-        GeometryFactory gf = new GeometryFactory();
-        // Single small polygon far from the southern hemisphere tile area
-        // z=0 tile covers whole world; z=1 tile covers half the world.
-        // We place polygon at lat/lon [80,80]—[85,85] (near the North Pole).
-        Polygon poly = gf.createPolygon(new Coordinate[]{
-            new Coordinate(80, 80),
-            new Coordinate(85, 80),
-            new Coordinate(85, 85),
-            new Coordinate(80, 85),
-            new Coordinate(80, 80)
-        });
-
+    public void testEmptyTileIsWrittenOnce() throws Exception {
+        // Empty tiles are not materialised; the frontend reroutes them to this
+        // single empty.png using the generated occupancy bitmap.
         HillshadeGrid grid = new HillshadeGrid(
-            200, 200,
-            70, 95, 70, 95,
-            List.of(poly), 255, 1.0,
+            100, 100,
+            -180, 180, -85, 85,
+            List.of(), 255, 1.0,
             List.of(), 0, 0
         );
 
@@ -214,28 +271,16 @@ public class HillshadeGridTest {
 
         grid.writeDemTiles(tmpDir, "empty", 1, 256);
 
-        // In z=1 there are 2x2=4 tiles.
-        // The polygon is in the NE tile (x=1, y=0) since lat>0 & lon>0.
-        // The other 3 tiles (south-east, south-west, north-west) should all be empty/skipped.
-        int z1TileCount = 0;
-        File z1Dir = new File(tmpDir, "hillshade-empty/1");
-        if (z1Dir.exists() && z1Dir.isDirectory()) {
-            for (File xDir : z1Dir.listFiles()) {
-                if (xDir.isDirectory()) {
-                    for (File f : xDir.listFiles()) {
-                        if (f.isFile() && f.getName().endsWith(".png")) {
-                            z1TileCount++;
-                            // Every created tile should be a valid 256x256 PNG
-                            BufferedImage img = ImageIO.read(f);
-                            assertNotNull(img, f.getAbsolutePath() + " should be a valid PNG");
-                            assertEquals(256, img.getWidth());
-                            assertEquals(256, img.getHeight());
-                        }
-                    }
-                }
-            }
-        }
-        // Only the NE tile should have been written (maxElev >= 1 test in createDemTile)
-        assertEquals(1, z1TileCount, "Only one z=1 tile should contain elevation data");
+        File empty = new File(tmpDir, "hillshade-empty/empty.png");
+        assertTrue(empty.exists() && empty.length() > 0, "empty.png should exist");
+        BufferedImage img = ImageIO.read(empty);
+        assertNotNull(img);
+        assertEquals(256, img.getWidth());
+        assertEquals(256, img.getHeight());
+
+        assertFalse(new File(tmpDir, "hillshade-empty/0").exists(),
+            "Empty zoom directories should not be materialised");
+        assertFalse(new File(tmpDir, "hillshade-empty/1").exists(),
+            "Empty zoom directories should not be materialised");
     }
 }

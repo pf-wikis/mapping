@@ -101,50 +101,203 @@ public class HillshadeTileTest {
 
         grid.writeDemTiles(tmpDir, "data", 2, TILE_SIZE);
 
-        // Find a non-empty tile created under hillshade-data/2
         File z2Dir = new File(tmpDir, "hillshade-data/2");
         assertTrue(z2Dir.exists() && z2Dir.isDirectory(), "z=2 directory should exist");
 
-        File candidate = findAnyPng(z2Dir);
-        assertNotNull(candidate, "At least one tile should exist at zoom 2");
-        assertTrue(candidate.length() > 0, "Tile should have content");
+        // All tiles in the bounds are written, including empty ones, so scan
+        // them all and make sure the terrain data is actually present.
+        List<File> tiles = new java.util.ArrayList<>();
+        collectPngs(z2Dir, tiles);
+        assertFalse(tiles.isEmpty(), "At least one tile should exist at zoom 2");
 
-        BufferedImage img = ImageIO.read(candidate);
-        assertNotNull(img);
-        assertEquals(TILE_SIZE, img.getWidth());
-        assertEquals(TILE_SIZE, img.getHeight());
-
-        // Search within the tile for a pixel with non-zero elevation.
-        // Since our polygon is small inside a global tile, find max elevation.
         int maxDecoded = 0;
-        for (int row = 0; row < TILE_SIZE; row++) {
-            for (int col = 0; col < TILE_SIZE; col++) {
-                int rgb = img.getRGB(col, row);
-                int red = (rgb >> 16) & 0xFF;
-                int green = (rgb >> 8) & 0xFF;
-                int blue = rgb & 0xFF;
-                int decoded = HillshadeGrid.decodeTerrarium(red, green, blue);
-                if (decoded > maxDecoded) maxDecoded = decoded;
-            }
-        }
-        assertTrue(maxDecoded > 50,
-                "Tile should contain at least one pixel with meaningful elevation, got max=" + maxDecoded);
-    }
+        for (File tile : tiles) {
+            assertTrue(tile.length() > 0, "Tile should have content");
 
-    private static File findAnyPng(File dir) {
-        java.util.Deque<File> stack = new java.util.ArrayDeque<>();
-        stack.push(dir);
-        while (!stack.isEmpty()) {
-            File f = stack.pop();
-            if (f.isFile() && f.getName().endsWith(".png")) return f;
-            if (f.isDirectory()) {
-                File[] kids = f.listFiles();
-                if (kids != null) {
-                    for (File c : kids) stack.push(c);
+            BufferedImage img = ImageIO.read(tile);
+            assertNotNull(img);
+            assertEquals(TILE_SIZE, img.getWidth());
+            assertEquals(TILE_SIZE, img.getHeight());
+
+            for (int row = 0; row < TILE_SIZE; row++) {
+                for (int col = 0; col < TILE_SIZE; col++) {
+                    int rgb = img.getRGB(col, row);
+                    int red = (rgb >> 16) & 0xFF;
+                    int green = (rgb >> 8) & 0xFF;
+                    int blue = rgb & 0xFF;
+                    int decoded = HillshadeGrid.decodeTerrarium(red, green, blue);
+                    if (decoded > maxDecoded) maxDecoded = decoded;
                 }
             }
         }
-        return null;
+        assertTrue(maxDecoded > 50,
+                "At least one tile should contain meaningful elevation, got max=" + maxDecoded);
+    }
+
+    private static void collectPngs(File dir, List<File> target) {
+        File[] kids = dir.listFiles();
+        if (kids == null) {
+            return;
+        }
+        for (File f : kids) {
+            if (f.isFile() && f.getName().endsWith(".png")) {
+                target.add(f);
+            } else if (f.isDirectory()) {
+                collectPngs(f, target);
+            }
+        }
+    }
+
+    @Test
+    public void testTileRowsUseMercatorSpacing() throws Exception {
+        GeometryFactory gf = new GeometryFactory();
+        Polygon poly = gf.createPolygon(new Coordinate[]{
+            new Coordinate(40, 40), new Coordinate(50, 40),
+            new Coordinate(50, 50), new Coordinate(40, 50),
+            new Coordinate(40, 40)
+        });
+
+        HillshadeGrid grid = new HillshadeGrid(
+            200, 200,
+            -180, 180, -85.0511287798066, 85.0511287798066,
+            List.of(poly), 255, 1.0,
+            List.of(), 0, 0
+        );
+
+        File tmpDir = File.createTempFile("hillshade_mercator_rows", "");
+        tmpDir.delete();
+        tmpDir.mkdirs();
+        grid.writeDemTiles(tmpDir, "mercator", 1, TILE_SIZE);
+
+        File tile = new File(tmpDir, "hillshade-mercator/1/1/0.png");
+        assertTrue(tile.exists(), "z1 tile containing lon=45,lat=45 should exist");
+        BufferedImage img = ImageIO.read(tile);
+        assertNotNull(img);
+
+        int col = (int) Math.floor((45.0 + 180.0) / 360.0 * 2 * TILE_SIZE) % TILE_SIZE;
+
+        // Web Mercator position of lat 45 in the northern z1 tile.
+        double latRad = Math.toRadians(45);
+        double globalY = (1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * 2.0;
+        int mercatorRow = (int) Math.round(globalY * TILE_SIZE - 0.5);
+
+        // Latitude 45 is at ~row 184 in this tile. A linear-latitude mapping would
+        // put it near row 120, which is the bug this test guards against.
+        assertTrue(decode(img, col, mercatorRow) > 50,
+            "Terrain should be at the Mercator row " + mercatorRow);
+        assertTrue(decode(img, col, 120) < 10,
+            "Terrain must not be shifted to the linear-latitude row");
+    }
+
+    private static int decode(BufferedImage img, int col, int row) {
+        int rgb = img.getRGB(col, row);
+        return HillshadeGrid.decodeTerrarium(
+            (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    }
+
+    @Test
+    public void testMaxZoomOccupancyBitmap() throws Exception {
+        GeometryFactory gf = new GeometryFactory();
+        // Northwest z1 quadrant only: longitude < 0, latitude > 0.
+        Polygon poly = gf.createPolygon(new Coordinate[]{
+            new Coordinate(-20, 10), new Coordinate(-10, 10),
+            new Coordinate(-10, 20), new Coordinate(-20, 20),
+            new Coordinate(-20, 10)
+        });
+
+        HillshadeGrid grid = new HillshadeGrid(
+            200, 200,
+            -40, 40, -40, 40,
+            List.of(poly), 255, 1.0,
+            List.of(), 0, 0
+        );
+
+        File tmpDir = File.createTempFile("hillshade_occupancy", "");
+        tmpDir.delete();
+        tmpDir.mkdirs();
+        var index = grid.writeDemTilesToDirectory(
+            tmpDir, 1, TILE_SIZE, HillshadeGrid.TileConfig.NONE);
+
+        assertEquals(1, index.maxZoom());
+        assertEquals(1, index.occupancy().length);
+        // Index is y * 2 + x: only (0,0), the NW tile, is non-empty.
+        assertEquals(0b0001, index.occupancy()[0] & 0b1111);
+    }
+
+    @Test
+    public void testLowerZoomIsAveragedFromMaxZoomChildren() throws Exception {
+        GeometryFactory gf = new GeometryFactory();
+        Polygon poly = gf.createPolygon(new Coordinate[]{
+            new Coordinate(-20, -20), new Coordinate(20, -20),
+            new Coordinate(20, 20), new Coordinate(-20, 20),
+            new Coordinate(-20, -20)
+        });
+
+        HillshadeGrid grid = new HillshadeGrid(
+            400, 400,
+            -40, 40, -40, 40,
+            List.of(poly), 255, 1.0,
+            List.of(), 0, 0
+        );
+
+        File tmpDir = File.createTempFile("hillshade_pyramid", "");
+        tmpDir.delete();
+        tmpDir.mkdirs();
+        grid.writeDemTiles(tmpDir, "pyramid", 1, TILE_SIZE);
+
+        BufferedImage parent = ImageIO.read(new File(tmpDir, "hillshade-pyramid/0/0/0.png"));
+        BufferedImage child = ImageIO.read(new File(tmpDir, "hillshade-pyramid/1/0/0.png"));
+        assertNotNull(parent);
+        assertNotNull(child);
+
+        // z0 pixel (64,64) is the 2x2 average of z1/NW pixels (128..129,128..129).
+        int expected = Math.round((
+                decode(child, 128, 128) + decode(child, 129, 128)
+                + decode(child, 128, 129) + decode(child, 129, 129)) / 4.0f);
+        int actual = decode(parent, 64, 64);
+        assertEquals(expected, actual, 1);
+    }
+
+    @Test
+    public void testLocationPeakIsRenderedAtMaxZoom() throws Exception {
+        HillshadeGrid grid = new HillshadeGrid(
+            200, 200,
+            -1, 1, -1, 1,
+            List.of(), 255, 1.0,
+            List.of(), 0, 0
+        );
+
+        var config = new HillshadeGrid.TileConfig(
+            List.of(new HillshadeGrid.LocationPeak(new Coordinate(0.2, 0.2), 10000, 2.0)),
+            List.of(), 0, 0, 0, 0, 0, 0);
+
+        File tmpDir = File.createTempFile("hillshade_peak", "");
+        tmpDir.delete();
+        tmpDir.mkdirs();
+        grid.writeDemTilesToDirectory(tmpDir, 8, 256, config);
+
+        File peakTile = new File(tmpDir, "8/128/127.png");
+        assertTrue(peakTile.exists(), "Max-zoom tile containing the peak should exist");
+        BufferedImage img = ImageIO.read(peakTile);
+        assertNotNull(img);
+
+        int max = 0;
+        int aboveOneKm = 0;
+        for (int row = 0; row < 256; row++) {
+            for (int col = 0; col < 256; col++) {
+                int elevation = decode(img, col, row);
+                if (elevation > max) {
+                    max = elevation;
+                }
+                if (elevation > 1000) {
+                    aboveOneKm++;
+                }
+            }
+        }
+
+        assertTrue(max > 9000, "Location peak should reach ~10 km, got " + max);
+        assertTrue(aboveOneKm > 0 && aboveOneKm < 200,
+            "Peak should be a small ~4 km-wide feature, got " + aboveOneKm + " pixels above 1 km");
     }
 
     @Test
@@ -210,11 +363,10 @@ public class HillshadeTileTest {
 
         double west = tx / (double) n * 360.0 - 180.0;
         double east = (tx + 1) / (double) n * 360.0 - 180.0;
-        double north = tileYToLat(ty, zoom);
-        double south = tileYToLat(ty + 1, zoom);
+        double globalY = (1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n;
 
         double px = ((lon - west) / (east - west)) * TILE_SIZE - 0.5;
-        double py = ((north - lat) / (north - south)) * TILE_SIZE - 0.5;
+        double py = (globalY - ty) * TILE_SIZE - 0.5;
 
         int col = (int) Math.round(px);
         int row = (int) Math.round(py);
@@ -228,8 +380,4 @@ public class HillshadeTileTest {
         return HillshadeGrid.decodeTerrarium(red, green, blue);
     }
 
-    private static double tileYToLat(int y, int zoom) {
-        double n = Math.PI - 2.0 * Math.PI * y / (double) (1 << zoom);
-        return Math.toDegrees(Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))));
-    }
 }

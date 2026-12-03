@@ -31,6 +31,7 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
       HOST: JSON.stringify(host),
       BUILD_DATA_HASH: dataHash==='latest'?JSON.stringify(dataHash):dataHash
     },
+    assetsInclude: ['**/*.bin'],
     // The build copies `public/` into `dist/<dataHash>/` itself (see
     // `copy-public`), so Vite must not also copy it to the dist root. In dev
     // we do want Vite's static handler, because it knows how to serve range
@@ -160,6 +161,11 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
     },
     server: {
       port: 5173,
+      watch: {
+        // The tile compiler writes tens of thousands of DEM tiles here. Watching
+        // them makes Vite restart repeatedly on every pipeline run.
+        ignored: ['**/public/hillshade/**', '**/public/hillshade-*/**']
+      },
       proxy: {
         // Use remote data from production map
         '/latest/sprites': 'https://map.pathfinderwiki.com',
