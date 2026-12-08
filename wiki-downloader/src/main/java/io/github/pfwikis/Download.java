@@ -25,8 +25,10 @@ import lombok.RequiredArgsConstructor;
 public class Download {
 	public static void main(String... args) throws Exception {
 		String secret = null;
-		if(args != null && args.length>=1)
+		if(args != null && args.length>=1) {
 			secret = args[0];
+			System.out.println("Anti-protection set to "+secret.substring(4)+"...");
+		}
 
 		new Download(
 				secret,
