@@ -1,4 +1,4 @@
-import type { FillLayerSpecification, LayerSpecification, LineLayerSpecification, SymbolLayerSpecification, RasterLayerSpecification, HillshadeLayerSpecification, ColorReliefLayerSpecification, StyleSpecification } from "maplibre-gl";
+import type { FillLayerSpecification, LayerSpecification, LineLayerSpecification, SymbolLayerSpecification, RasterLayerSpecification, HillshadeLayerSpecification, StyleSpecification } from "maplibre-gl";
 import { type ExistingLayer, Prop, propsMeta, maxZoomWithData} from "../../gen/props-meta-golarion.ts";
 import { timeIndexEnd, timeIndexStart } from "../utils/BasicStyleFilters.ts";
 import type { OptionalFields } from "../utils/type-utils";
@@ -6,6 +6,7 @@ import { state, type StateProp } from "./state.ts";
 import type { Expression } from "./expression";
 import { projection } from "./projection.ts";
 import { colors } from "../../gen/props-meta-golarion.ts";
+import { hillshadeBounds, hillshadeMaxZoom } from "../../gen/hillshade-bounds.ts";
 
 export default function(HOST:string, BUILD_DATA_HASH: number|'latest') {
 
@@ -26,7 +27,7 @@ export default function(HOST:string, BUILD_DATA_HASH: number|'latest') {
     CreatableLayerSpec,
     "id"|"source"|"source-layer"
   >;
-  type LayerSpec = LayerSpecification&{'source-layer'?: ExistingLayer}|HillshadeLayerSpecification|ColorReliefLayerSpecification;
+  type LayerSpec = LayerSpecification&{'source-layer'?: ExistingLayer}|HillshadeLayerSpecification;
 
   function createLayer(layerId:ExistingLayer, base:PartialCreateableLayerSpec):LayerSpec {
     let layer = propsMeta[layerId];
@@ -98,51 +99,24 @@ export default function(HOST:string, BUILD_DATA_HASH: number|'latest') {
       }
     }),
     {
-      id: 'hillshade-mountains',
-      type: 'color-relief',
-      source: 'hillshadeMountains',
-      paint: {
-        "color-relief-color": [
-          "interpolate",
-          ["linear"],
-          ["elevation"],
-          0,'transparent',
-          10,'rgba(0,255,0,0.5)',
-          249,"rgba(255,0,0,0.5)",
-          1000,"rgba(0,0,255,0.5)"
-        ]
-      },
-      layout: {
-        visibility: state.showHillshade.get()
-      }
-    } as ColorReliefLayerSpecification,
-    /*{
-      id: 'hillshade-mountains',
+      id: 'hillshade',
       type: 'hillshade',
-      source: 'hillshadeMountains',
+      source: 'hillshade',
       paint: {
+        // Elevation relief is baked into the DEM in metres; MapLibre caps
+        // exaggeration at 1, so keep this near the maximum.
         'hillshade-exaggeration': 1,
-        'hillshade-method': 'standard'
+        'hillshade-method': 'standard',
+        'hillshade-illumination-direction': 315,
+        'hillshade-illumination-altitude': 45,
+        'hillshade-shadow-color': 'rgba(0,0,0,1)',
+        'hillshade-highlight-color': 'rgba(255,255,255,1)',
+        'hillshade-accent-color': 'rgba(0,0,0,0.5)'
       },
       layout: {
         visibility: state.showHillshade.get()
       }
     } as HillshadeLayerSpecification,
-    {
-      id: 'hillshade-hills',
-      type: 'hillshade',
-      source: 'hillshadeHills',
-      paint: {
-        'hillshade-exaggeration': .5,
-        'hillshade-shadow-color': 'rgba(0,0,0,0.3)',
-        'hillshade-highlight-color': 'rgba(255,255,255,0.2)',
-        'hillshade-accent-color': 'rgba(0,0,0,0.05)',
-        'hillshade-method': 'standard'
-      },
-      layout: {
-        visibility: state.showHillshade.get()
-      }
-    } as HillshadeLayerSpecification,*/
     createLayer('borders', {
       id: 'borders-nations',
       type: 'line',
@@ -424,23 +398,14 @@ export default function(HOST:string, BUILD_DATA_HASH: number|'latest') {
         url: `pmtiles://${HOST}/${BUILD_DATA_HASH}/golarion.pmtiles`,
         encoding: 'mlt'
       },
-      hillshadeMountains: {
+      hillshade: {
         type: 'raster-dem',
         encoding: 'terrarium',
         tileSize: 256,
-        tiles: [`${HOST}/hillshade-mountains/{z}/{x}/{y}.png`],
+        tiles: [`${HOST}/hillshade/{z}/{x}/{y}.png`],
         minzoom: 0,
-        maxzoom: 5,
-        bounds: [-70, -40, 100, 42]
-      },
-      hillshadeHills: {
-        type: 'raster-dem',
-        encoding: 'terrarium',
-        tileSize: 256,
-        tiles: [`${HOST}/hillshade-hills/{z}/{x}/{y}.png`],
-        minzoom: 0,
-        maxzoom: 5,
-        bounds: [-70, -40, 100, 42]
+        maxzoom: hillshadeMaxZoom,
+        bounds: [...hillshadeBounds]
       },
     },
     state: Object.fromEntries(Object.keys(state).map(k=>[k, {default: (state as any)[k].default}])),

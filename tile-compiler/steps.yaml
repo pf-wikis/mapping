@@ -396,38 +396,39 @@
       dependsOn:
         time-meta: time-meta
 
-- name: hillshade-mountains
+- name: hillshade
   steps:
     - step: GENERATE_HILLSHADE
       dependsOn:
-        polygons: mountains.ADD_FRACTAL_DETAIL
+        hills: hills.ADD_FRACTAL_DETAIL
+        mountains: mountains.ADD_FRACTAL_DETAIL
+        forests: forests.ADD_FRACTAL_DETAIL
         locations: locations.READ_FILE
-      layer: mountains
-      maxElevation: 255
-      power: 0.7
-      includeLocations: true
+      layer: hillshade
+      # Elevations are baked in metres. MapLibre caps hillshade-exaggeration at 1,
+      # so meaningful relief has to come from the DEM itself.
+      hillElevation: 2000
+      hillNoiseFrequency: 0.35
+      mountainElevation: 8000
+      mountainPower: 0.7
+      mountainNoiseFrequency: 1.2
+      mountainNoiseAmplitude: 800
+      locationElevation: 10000
+      locationRadiusKm: 2.0
+      # High-frequency roughness on hills/mountains, replaced by smoother
+      # Perlin bubbles inside forest polygons.
+      roughnessAmplitude: 20
+      roughnessFrequency: 25
+      forestAmplitude: 40
+      forestFrequency: 8
       maxZoom: 8
       tileSize: 256
-      boundsMinX: -70
-      boundsMaxX: 100
-      boundsMinY: -40
-      boundsMaxY: 42
-
-- name: hillshade-hills
-  steps:
-    - step: GENERATE_HILLSHADE
-      dependsOn:
-        polygons: hills.ADD_FRACTAL_DETAIL
-      layer: hills
-      maxElevation: 128
-      power: 1.0
-      includeLocations: false
-      maxZoom: 8
-      tileSize: 256
-      boundsMinX: -70
-      boundsMaxX: 100
-      boundsMinY: -40
-      boundsMaxY: 42
+      # Full visible world. Terrain is wrapped at the antimeridian, so every
+      # rendered polygon has a matching DEM area.
+      boundsMinX: -180
+      boundsMaxX: 180
+      boundsMinY: -85.0511287798066
+      boundsMaxY: 85.0511287798066
 
 - name: time-meta
   steps:

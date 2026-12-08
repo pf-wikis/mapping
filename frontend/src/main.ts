@@ -15,6 +15,7 @@ import TimeSliderControl from "./tools/TimeSliderControl.js";
 import { startupOptions } from "./URLOptions.js";
 import { addSpecialURLOptions } from "./tools/special-url-options";
 import { debug } from "./utils/debug";
+import { hasHillshadeTile } from "./utils/hillshade";
 import NewTab from "./tools/NewTab.js";
 
 var root = `${location.protocol}//${location.host}`;
@@ -42,6 +43,16 @@ export const map = new Map({
   style: style,
   pixelRatio: Math.max(window.devicePixelRatio || 1, 2),
   validateStyle: debug,
+  transformRequest: (url, resourceType) => {
+    if (resourceType === 'Tile') {
+      const match = /\/hillshade\/(\d+)\/(-?\d+)\/(-?\d+)\.png(?:\?.*)?$/.exec(url);
+      if (match
+          && !hasHillshadeTile(Number(match[1]), Number(match[2]), Number(match[3]))) {
+        return {url: url.replace(/\/hillshade\/\d+\/-?\d+\/-?\d+\.png(?:\?.*)?$/, '/hillshade/empty.png')};
+      }
+    }
+    return {url};
+  },
   canvasContextAttributes: {
     // Enable preserveDrawingBuffer if any screenshot feature is added; it is
     // required for reading pixels back from the canvas (e.g. toDataURL()).
