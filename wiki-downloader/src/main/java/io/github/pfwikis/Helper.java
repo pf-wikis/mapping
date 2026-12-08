@@ -49,6 +49,9 @@ public class Helper {
     		.header("anti-protection", antiProtectionSecret)
     		.uri(new URI(url)).build();
     	var resp = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    	if(resp.statusCode()>=400) {
+    		throw new IllegalStateException("Status: "+resp.statusCode()+"\n"+new String(resp.body()));
+    	}
         var tree = Jackson.get().readTree(resp.body());
         stripHTML(tree);
         return Jackson.get().treeToValue(tree, type);
