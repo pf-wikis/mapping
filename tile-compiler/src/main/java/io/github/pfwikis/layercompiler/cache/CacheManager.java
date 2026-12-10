@@ -57,6 +57,8 @@ public enum CacheManager {
 	private static final String CACHE_FORMAT = "1";
 	private static final String ENTRIES = "entries";
 	private static final String BLOBS = "blobs";
+	private static final String TILE_RUN_ENTRIES = "tile-run-entries";
+	private static final String TILE_RUN_BLOBS = "tile-runs";
 	public static final String BUILD_CLASS_HASH_PATH = "io/github/pfwikis/cache/build-class-hash.txt";
 
 	private final Set<Path> touched = ConcurrentHashMap.newKeySet();
@@ -69,6 +71,8 @@ public enum CacheManager {
 	private Path root;
 	private Path entriesDir;
 	private Path blobsDir;
+	private Path tileRunEntriesDir;
+	private Path tileRunBlobsDir;
 	private String codeHash;
 	private String toolHash;
 
@@ -77,6 +81,8 @@ public enum CacheManager {
 		root = null;
 		entriesDir = null;
 		blobsDir = null;
+		tileRunEntriesDir = null;
+		tileRunBlobsDir = null;
 		codeHash = null;
 		toolHash = null;
 		touched.clear();
@@ -101,8 +107,12 @@ public enum CacheManager {
 		try {
 			entriesDir = root.resolve(ENTRIES);
 			blobsDir = root.resolve(BLOBS);
+			tileRunEntriesDir = root.resolve(TILE_RUN_ENTRIES);
+			tileRunBlobsDir = root.resolve(TILE_RUN_BLOBS);
 			Files.createDirectories(entriesDir);
 			Files.createDirectories(blobsDir);
+			Files.createDirectories(tileRunEntriesDir);
+			Files.createDirectories(tileRunBlobsDir);
 			enabled = true;
 			log.info("Persistent cache enabled at {} (code hash {})", root, codeHash);
 			log.debug("External tool fingerprint:\n{}", toolHash);
@@ -113,6 +123,22 @@ public enum CacheManager {
 
 	public boolean isEnabled() {
 		return enabled;
+	}
+
+	String codeHash() {
+		return codeHash;
+	}
+
+	String toolHash() {
+		return toolHash;
+	}
+
+	Path tileRunEntryPath(String key) {
+		return tileRunEntriesDir.resolve(key+".json");
+	}
+
+	Path tileRunBlobPath(String hex) {
+		return tileRunBlobsDir.resolve(hex+".bin");
 	}
 
 	/**
@@ -227,7 +253,8 @@ public enum CacheManager {
 			return;
 
 		try {
-			long deleted = sweepDirectory(entriesDir) + sweepDirectory(blobsDir);
+			long deleted = sweepDirectory(entriesDir) + sweepDirectory(blobsDir)
+				+ sweepDirectory(tileRunEntriesDir) + sweepDirectory(tileRunBlobsDir);
 			log.info(
 				"Persistent cache: {} hits, {} misses, {} writes, {} unused files deleted",
 				hits.get(),
@@ -335,7 +362,7 @@ public enum CacheManager {
 		}
 	}
 
-	private void writeJsonAtomically(Path target, Object value) throws IOException {
+	void writeJsonAtomically(Path target, Object value) throws IOException {
 		var tmp = Files.createTempFile(target.getParent(), ".tmp-", ".json");
 		boolean moved = false;
 		try {
@@ -385,7 +412,7 @@ public enum CacheManager {
 		return touched.contains(path.toAbsolutePath().normalize());
 	}
 
-	private void mark(Path path) {
+	void mark(Path path) {
 		touched.add(path.toAbsolutePath().normalize());
 	}
 

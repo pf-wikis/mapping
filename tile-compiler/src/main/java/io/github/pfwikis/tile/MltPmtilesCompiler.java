@@ -51,15 +51,53 @@ public final class MltPmtilesCompiler {
 	}
 
 	public void compile(Map<String, FeatureCollection> layers, int maxZoom, Path output) throws Exception {
+		compile(layers, maxZoom, output, null, null);
+	}
+
+	/**
+	 * @param cacheKeys per layer name, the cache key of the layer's input content
+	 *        (see {@link TileLayerRunCache}); layers without a key are always tiled
+	 * @param cache optional persistent cache of tiled run files per layer
+	 */
+	public void compile(Map<String, FeatureCollection> layers, int maxZoom, Path output,
+		Map<String, String> cacheKeys, TileLayerRunCache cache) throws Exception {
 		log.info("Tiling {} layers up to z{}", layers.size(), maxZoom);
 		var tempDir = Files.createTempDirectory("pf-tile-store-");
 		var context = new TileContext();
 		var spillWatch = Stopwatch.createStarted();
-		try(var store = new TileStore(tempDir)) {
-			new FeatureTiler(maxZoom, store, context).tile(layers);
-			var runs = store.finish();
-			log.info("Spilled {} run(s) in {}ms", runs.size(), spillWatch.elapsed(TimeUnit.MILLISECONDS));
 
+		var allRuns = new ArrayList<Path>();
+		var allFillRuns = new ArrayList<Path>();
+		int layerIndex = 0;
+		for(var entry : layers.entrySet()) {
+			var layerName = entry.getKey();
+			int layerId = context.layerId(layerName);
+			var layerDir = tempDir.resolve("layer-" + (layerIndex++));
+			String key = cacheKeys == null ? null : cacheKeys.get(layerName);
+			if(cache != null && key != null) {
+				var cached = cache.load(layerName, key);
+				if(cached != null) {
+					var loaded = TileRunRewriter.materialize(cached, layerName, layerId, context, layerDir);
+					allRuns.addAll(loaded.runs());
+					allFillRuns.addAll(loaded.fillRuns());
+					log.info("Layer {}: restored from tile-run cache", layerName);
+					continue;
+				}
+			}
+			try(var store = new TileStore(layerDir)) {
+				new FeatureTiler(maxZoom, store, context).tile(layerName, entry.getValue());
+				var runs = store.finish();
+				allRuns.addAll(runs);
+				allFillRuns.addAll(store.fillRuns());
+				if(cache != null && key != null)
+					cache.store(layerName, key, layerId,
+						TileRunRewriter.exportAttrs(layerName, context), runs, store.fillRuns());
+			}
+		}
+		layers.clear();
+		log.info("Spilled {} run(s) in {}ms", allRuns.size(), spillWatch.elapsed(TimeUnit.MILLISECONDS));
+
+		try {
 			var encoder = new MltTileEncoder();
 			var fillCache = new java.util.concurrent.ConcurrentHashMap<List<FillKey>, EncodedTile>();
 			int threads = Math.max(1, Integer.getInteger("tile.encodeThreads",
@@ -71,7 +109,7 @@ public final class MltPmtilesCompiler {
 			long encodedCount = 0;
 			var encodeWatch = Stopwatch.createStarted();
 			var phase = Stopwatch.createUnstarted();
-			try(var merger = new TileMerger(runs, store.fillRuns());
+			try(var merger = new TileMerger(allRuns, allFillRuns);
 				var writer = new PmtilesWriter(output);
 				var signatures = new TileSignatureTracker(tempDir.resolve("signatures"), maxZoom)) {
 				var sigWindow = new ArrayDeque<PendingSignature>();

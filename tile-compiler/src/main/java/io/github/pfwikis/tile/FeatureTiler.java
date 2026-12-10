@@ -55,23 +55,27 @@ final class FeatureTiler {
 	private void tileLayers(Map<String, FeatureCollection> layers) {
 		// Tile one layer at a time so the prepared source geometry of a finished
 		// layer can be released before the next (usually larger) layer is tiled.
-		for(var entry : layers.entrySet()) {
-			int layerId = context.layerId(entry.getKey());
-			var features = entry.getValue().getFeatures();
-			var refs = new ArrayList<FeatureRef>(features.size());
-			long index = 0;
-			for(var feature : features)
-				refs.add(new FeatureRef(layerId, entry.getKey(), feature, index++));
-			refs.parallelStream().forEach(ref -> {
-				try {
-					tileFeature(ref);
-				} catch(Exception e) {
-					throw new IllegalStateException("Could not tile "+ref.layerName()+" feature "+ref.feature(), e);
-				}
-			});
-			features.clear();
-		}
+		for(var entry : layers.entrySet())
+			tile(entry.getKey(), entry.getValue());
 		layers.clear();
+	}
+
+	/** Tiles a single layer, releasing its geometry when done. */
+	void tile(String layerName, FeatureCollection layer) {
+		int layerId = context.layerId(layerName);
+		var features = layer.getFeatures();
+		var refs = new ArrayList<FeatureRef>(features.size());
+		long index = 0;
+		for(var feature : features)
+			refs.add(new FeatureRef(layerId, layerName, feature, index++));
+		refs.parallelStream().forEach(ref -> {
+			try {
+				tileFeature(ref);
+			} catch(Exception e) {
+				throw new IllegalStateException("Could not tile "+ref.layerName()+" feature "+ref.feature(), e);
+			}
+		});
+		features.clear();
 	}
 
 	private record FeatureRef(int layerId, String layerName, Feature feature, long order) {}

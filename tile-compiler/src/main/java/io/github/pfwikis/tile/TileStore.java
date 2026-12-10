@@ -187,25 +187,12 @@ final class TileStore implements AutoCloseable {
 		return List.copyOf(runs);
 	}
 
+	/**
+	 * No-op: the run and fill files are owned by the caller's temp directory, which
+	 * the compiler deletes after the merge and the run cache may have copied them.
+	 */
 	@Override
-	public void close() {
-		for(var run : runs) {
-			try {
-				Files.deleteIfExists(run);
-			} catch(IOException ignored) {
-			}
-		}
-		for(var run : fillRuns) {
-			try {
-				Files.deleteIfExists(run);
-			} catch(IOException ignored) {
-			}
-		}
-		try {
-			Files.deleteIfExists(directory);
-		} catch(IOException ignored) {
-		}
-	}
+	public void close() {}
 
 	private record RunEntry(long tileId, TileFeature feature) {}
 

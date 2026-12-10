@@ -62,6 +62,12 @@ final class TileContext {
 			fields.computeIfAbsent(layer, k -> ConcurrentHashMap.newKeySet()).addAll(attrs.keySet());
 	}
 
+	/** Ids of the attribute maps interned for the given layer, ascending. */
+	List<Integer> seenAttrIdsFor(String layer) {
+		var set = seenAttrIds.get(layer);
+		return set == null ? List.of() : set.stream().sorted().toList();
+	}
+
 	Map<String, Set<String>> fields() {
 		return fields;
 	}
