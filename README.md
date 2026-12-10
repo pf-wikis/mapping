@@ -116,30 +116,29 @@ This project contains a Java `tile-compiler` tool that generates layered vector 
 
 > The map website is built on a Debian-based Linux system. If you use Windows or macOS, building the website locally might be more complex.
 
-To locally build the website to test changes to mapping data, you must first build the PMTiles file from the mapping data, then build the maplibre-gl-js frontend and run the local development server. This can require installing several dependencies, including Java SDK 21+, Node.js, and Tippecanoe.
+To locally build the website to test changes to mapping data, you must first build the PMTiles file from the mapping data, then build the maplibre-gl-js frontend and run the local development server. This can require installing several dependencies, including Java SDK 21+ and Node.js.
 
 See also the [GitHub Actions Dockerfile](https://github.com/pf-wikis/mapping/blob/main/.github/compiler-docker/Dockerfile), which includes the commands used to automate installing requirements on a Debian-based Linux operating system for testing and publishing the website.
 
 1.  Install at least version 21 of either the Oracle or OpenJDK Java JDK; a compatible version of Maven; and Node.js and npm. Dependencies and installation methods depend on your operating system. On Linux, relevant packages include `openjdk-21-jdk` or `java-21-openjdk-devel`, `maven` or `maven-openjdk21`, `nodejs`, and `npm`.
-2.  Install [felt/tippecanoe](https://github.com/felt/tippecanoe). Dependencies and installation methods depend on your operating system. On Linux, required packages include `libsqlite3x-devel` and `zlib-devel`.
-3.  Install GDAL and GRASS. Dependencies and installation methods depend on your operating system. On Linux, required packages include `gdal` and `grass`.
-4.  Install Javascript prerequisites for the tile compiler using npm: `npm install mapshaper geojson-polygon-labels curve-interpolator@3.0.1 @indoorequal/spritezero-cli`
-5.  Install [kart](https://kartproject.org/).
-6.  Clone this `pf-wikis/mapping` repo with `git`: `git clone https://github.com/pf-wikis/mapping`.
-7.  Clone the `pf-wikis/mapping-data` kart repository into a directory called `mapping-data` next to the directory containing the `mapping` repo: `kart clone https://github.com/pf-wikis/mapping-data`.
-8.  Install and run the map tile compiler from the `tile-compiler` directory:
+2.  Install GDAL and GRASS. Dependencies and installation methods depend on your operating system. On Linux, required packages include `gdal` and `grass`.
+3.  Install Javascript prerequisites for the tile compiler using npm: `npm install mapshaper geojson-polygon-labels curve-interpolator@3.0.1 @indoorequal/spritezero-cli`
+4.  Install [kart](https://kartproject.org/).
+5.  Clone this `pf-wikis/mapping` repo with `git`: `git clone https://github.com/pf-wikis/mapping`.
+6.  Clone the `pf-wikis/mapping-data` kart repository into a directory called `mapping-data` next to the directory containing the `mapping` repo: `kart clone https://github.com/pf-wikis/mapping-data`.
+7.  Install and run the map tile compiler from the `tile-compiler` directory:
     ```
     cd mapping/tile-compiler
     ./run.sh
     ```
 
     If this step fails, examine any error messages for information about potentially missing dependencies or errors in the source data.
-9.  Install frontend dependencies using `npm install` from the `frontend` directory:
+8.  Install frontend dependencies using `npm install` from the `frontend` directory:
     ```
     cd ../frontend
     npm i
     ```
-10. Run the frontend from the `frontend` directory:
+9. Run the frontend from the `frontend` directory:
     ```
     npm start
     ```

@@ -1,6 +1,5 @@
 package io.github.pfwikis.model;
 
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,12 +18,6 @@ public class Feature extends AnyJson {
     	if(properties != null)
     		this.properties = properties;
 	}
-    
-    @Data
-    public static class Tippecanoe {
-    	private Integer minzoom;
-    	private Integer maxzoom;
-    }
     
     @Override
     public String toString() {
