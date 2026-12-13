@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@maplibre/maplibre-gl-style-spec": "^26.9.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.0",
     "rolldown-plugin-sourcemaps": "^0.1.2",
     "sass": "^1.108.0",
@@ -24,7 +25,10 @@
   },
   "scripts": {
     "start": "vite --configLoader native",
-    "build": "vite build --configLoader native"
+    "build": "vite build --configLoader native",
+    "build:test": "vite build --configLoader native --mode test",
+    "preview:test": "vite preview --configLoader native",
+    "test:render": "playwright test"
   },
   "engines": {
     "node": ">=23.8.0"

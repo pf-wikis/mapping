@@ -32,7 +32,18 @@ WORKDIR /w
 COPY --link --chown=1000:1000 tile-compiler /w/tile-compiler
 RUN cd tile-compiler && mvn compile package -DskipTests
 
+# Frontend deps + Chromium for the Playwright render tests, installed as root
+# (--with-deps apt-installs system libraries) but owned by user 1000. The
+# browser lands in the layer so deploys don't download it every run.
 COPY --link --chown=1000:1000 frontend /w/frontend
+ENV PLAYWRIGHT_BROWSERS_PATH=/w/frontend/.cache/ms-playwright
+USER root
+RUN cd /w/frontend \
+  && npm ci \
+  && npx --no-install playwright install --with-deps chromium \
+  && chown -R 1000:1000 /w/frontend/node_modules /w/frontend/.cache \
+  && npm cache clean --force
+USER 1000:1000
 
 COPY --link --chown=1000:1000 build/compile.sh /w/compile.sh
 RUN chmod 777 /w/compile.sh

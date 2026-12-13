@@ -16,8 +16,14 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
   // Development may run on any port (Vite increments if 5173 is busy). Use
   // origin-relative URLs so the assets are fetched from the server that served
   // the app instead of a hard-coded localhost port.
-  const host = mode=='development'?`http://localhost:5173`:'https://map.pathfinderwiki.com';
-  const dataHash = mode=='development'?'latest':Math.floor(Date.now() / 1000);
+  // `test` builds the production bundle for local render tests: HOST points at
+  // the vite preview server so tiles/sprites/fonts load from the freshly
+  // compiled public/ dir, and dataHash stays 'latest' so the build lands in
+  // dist/latest/ deterministically.
+  const host = mode=='development' ? `http://localhost:5173`
+    : mode=='test' ? `http://localhost:4173`
+    : 'https://map.pathfinderwiki.com';
+  const dataHash = (mode=='development'||mode=='test') ? 'latest' : Math.floor(Date.now() / 1000);
   const compiledStyle = style(host, dataHash);
   
   let assetNames = {
@@ -157,6 +163,10 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }):UserConfi
       alias: {
         '~bootstrap': 'node_modules/bootstrap',
       }
+    },
+    preview: {
+      port: 4173,
+      strictPort: true,
     },
     server: {
       port: 5173,
