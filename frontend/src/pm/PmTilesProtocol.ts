@@ -13,6 +13,14 @@ import { pmtilesDecompress } from "./PmTilesDecompress";
 // for every missing tile, and MapLibre's worker transport only needs its status.
 const missingTileError = Object.assign(new Error("Tile not found"), { status: 404 });
 
+let sharedProtocol: AddProtocolAction | undefined;
+
+/** The pmtiles protocol used by MapLibre; also used by tools that read tiles themselves. */
+export function getPmtilesProtocol(): AddProtocolAction {
+  sharedProtocol ??= createPmtilesProtocol();
+  return sharedProtocol;
+}
+
 export function createPmtilesProtocol(): AddProtocolAction {
   let pmtilesProt = new Protocol({errorOnMissingTile: false});
   // The compiler writes the archive as numbered chunks below this URL, with

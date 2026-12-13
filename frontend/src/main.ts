@@ -6,7 +6,7 @@ import './style.scss';
 import style from 'virtual:style';
 import MeasureControl from './tools/measure.js';
 
-import { createPmtilesProtocol } from './pm/PmTilesProtocol.js';
+import { getPmtilesProtocol } from './pm/PmTilesProtocol.js';
 import { makeLocationsClickable } from "./tools/location-popup.js";
 import { addRightClickMenu } from "./tools/right-click-menu.js";
 import { CompactAttributionControl } from "./tools/CompactAttributionControl.js";
@@ -20,7 +20,7 @@ import NewTab from "./tools/NewTab.js";
 var root = `${location.protocol}//${location.host}`;
 
 
-addProtocol("pmtiles", createPmtilesProtocol());
+addProtocol("pmtiles", getPmtilesProtocol());
 setWorkerUrl(workerUrl);
 
 /******************************* update style according to option *******************************/

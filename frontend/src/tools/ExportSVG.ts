@@ -1,71 +1,110 @@
-import { ControlPosition, IControl, Map } from "maplibre-gl";
-import { GolarionMap } from "./GolarionMap";
-import { projection as defaultProjection } from "../ml-style/projection";
-import { SVGMapRenderer } from "@versatiles/maplibre-svg-export";
-import { Protocol } from "pmtiles";
+import type { Map as MapLibreMap, StyleSpecification, VectorTileSource } from "maplibre-gl";
+import { SVGExportControl } from "@versatiles/maplibre-svg-export";
+import { getPmtilesProtocol } from "../pm/PmTilesProtocol";
 
-export class ExportSVG implements IControl {
+const PMTILES_PREFIX = "pmtiles://";
 
-    private pmtiles: Protocol;
+/**
+ * The compiler splits the PMTiles archive into numbered chunks, so the style
+ * points at a logical `golarion.pmtiles` that only the app's pmtiles protocol
+ * knows how to assemble. The SVG renderer does not use that protocol: it
+ * fetches tiles itself. Replace the archive URL with a tile template that our
+ * fetch shim can recognise and serve through the app's protocol.
+ */
+function styleForExport(map: MapLibreMap): StyleSpecification {
+  const style = map.getStyle();
+  const sources = { ...style.sources };
 
-    constructor(pmtiles: Protocol) {
-        this.pmtiles = pmtiles;
-    }
+  for (const [id, source] of Object.entries(sources)) {
+    if (source.type !== "vector" || typeof source.url !== "string" || !source.url.startsWith(PMTILES_PREFIX))
+      continue;
 
-    onAdd(map: Map): HTMLElement {
-        var el = new DOMParser().parseFromString('<div class="maplibregl-ctrl maplibregl-ctrl-group"><button type="button" class="svg-export-btn" title="Export SVG"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"></path></svg></button></div>', 'text/html').body.firstElementChild as HTMLElement;
-        el.getElementsByTagName('button')[0].addEventListener('click', async () => {
-            let svg = new SVGMapRenderer({
-                style: map.getStyle(),
-                labels: 'none',
-                renderLabels: false,
-                tileCacheSize: 0,
-                fetch: (url: string) => this.fetchResource(url)
-            }).renderSVG({
+    const archiveUrl = source.url.slice(PMTILES_PREFIX.length);
+    const liveSource = map.getSource(id) as VectorTileSource | undefined;
+    const { url: _url, ...rest } = source;
 
-            });
+    sources[id] = {
+      ...rest,
+      tiles: [`${archiveUrl}/{z}/{x}/{y}`],
+      minzoom: liveSource?.minzoom ?? source.minzoom ?? 0,
+      maxzoom: liveSource?.maxzoom ?? source.maxzoom ?? 22,
+      bounds: liveSource?.bounds ?? source.bounds,
+      scheme: "xyz",
+    };
+  }
 
-            console.log(await svg);
-        });
-        return el;
-    }
+  return { ...style, sources };
+}
 
-    private async fetchResource(url: string): Promise<Response> {
-        if (!url.startsWith("pmtiles://")) {
-            return fetch(url);
-        }
+function tileUrl(url: string, archiveUrl: string): { z: number; x: number; y: number } | undefined {
+  const prefix = `${archiveUrl}/`;
+  if (!url.startsWith(prefix))
+    return;
 
-        //if the url ends with .pmtiles the metadata json is expected
-        if(url.endsWith('.pmtiles')) {
-            return new Response(JSON.stringify({
-                tilejson: "3.0.0",
-                scheme: "xyz",
-                tiles: [`${url}/{z}/{x}/{y}`],
-                minzoom: 0,
-                maxzoom: 18,
-                bounds: [ -180, -85, 180, 85 ]
-            }), {
-                headers: { "Content-Type": "application/json" },
-            });
-        }
+  const [z, x, y, ...rest] = url.slice(prefix.length).split("/");
+  if (rest.length > 0 || !/^\d+$/.test(z) || !/^\d+$/.test(x) || !/^\d+$/.test(y))
+    return;
 
-        const response = await this.pmtiles.tile(
-            { url },
-            new AbortController(),
+  return { z: Number(z), x: Number(x), y: Number(y) };
+}
+
+/**
+ * Serves the SVG renderer's tile requests through the app's split-aware
+ * pmtiles protocol. The renderer's own PMTiles reader cannot handle our
+ * chunks or the archive's raw-DEFLATE tiles.
+ */
+function installTileFetch(archiveUrl: string): void {
+  const global = globalThis as typeof globalThis & { __splitPmtilesFetch?: string };
+  if (global.__splitPmtilesFetch === archiveUrl)
+    return;
+
+  const originalFetch = globalThis.fetch.bind(globalThis);
+  const pmtiles = getPmtilesProtocol();
+
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (tileUrl(url, archiveUrl)) {
+      try {
+        const response = await pmtiles(
+          { type: "arrayBuffer", url: `${PMTILES_PREFIX}${url}` } as Parameters<typeof pmtiles>[0],
+          new AbortController(),
         );
-
-        let data = response.data;
-        const bytes = new Uint8Array(data as ArrayBuffer);
-        console.log("Tile response", {
-            url,
-            length: bytes.length,
-            firstBytes: Array.from(bytes.slice(0, 12)),
+        return new Response(response.data as BodyInit, {
+          headers: { "Content-Type": "application/octet-stream" },
         });
+      }
+      catch (error) {
+        if ((error as { status?: number }).status === 404)
+          return new Response(null, { status: 404 });
+        throw error;
+      }
+    }
+    return originalFetch(input, init);
+  };
+  global.__splitPmtilesFetch = archiveUrl;
+}
 
-        return new Response( data as BodyInit);
+export class SplitPmtilesSVGExportControl extends SVGExportControl {
+  override onAdd(map: MapLibreMap): HTMLElement {
+    for (const source of Object.values(map.getStyle().sources)) {
+      if (source.type === "vector" && typeof source.url === "string" && source.url.startsWith(PMTILES_PREFIX)) {
+        installTileFetch(source.url.slice(PMTILES_PREFIX.length));
+        break;
+      }
     }
 
+    // The control reads the style from the map, so hand it a map whose
+    // getStyle() returns the export-ready copy. Everything else is forwarded
+    // to the real map.
+    const exportMap = new Proxy(map, {
+      get(target, property) {
+        if (property === "getStyle")
+          return () => styleForExport(target);
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
 
-    onRemove(map: Map): void {}
-    getDefaultPosition?: (() => ControlPosition) | undefined;
+    return super.onAdd(exportMap as MapLibreMap);
+  }
 }
