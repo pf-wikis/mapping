@@ -43,9 +43,9 @@ export const map = new Map({
   pixelRatio: Math.max(window.devicePixelRatio || 1, 2),
   validateStyle: debug,
   canvasContextAttributes: {
-    // Enable preserveDrawingBuffer if any screenshot feature is added; it is
-    // required for reading pixels back from the canvas (e.g. toDataURL()).
-    // preserveDrawingBuffer: true,
+    // Required for reading pixels back from the canvas (toDataURL/getImageData
+    // via drawImage) in debug/test mode, e.g. for the Playwright render test.
+    preserveDrawingBuffer: debug,
   }
 });
 export const golarionMap = new GolarionMap(map);

@@ -1,1 +1,1 @@
-export const debug = (import.meta.env.MODE === 'development');
+export const debug = (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test');

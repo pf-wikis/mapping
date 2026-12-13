@@ -13,10 +13,15 @@ mvn -B compile package -DskipTests
 java -jar target/tile-compiler.jar compileTiles -maxZoom 16 -prodDetail -mappingDataFile ../data/data.gpkg -cacheDir /w/cache
 cd /w
 
-echo "Building frontend"
+echo "Building frontend and running render tests"
 datahash=`expr $(date +%s) / 60`
 cd /w/frontend
-npm ci
+test -d node_modules/@playwright/test || npm ci
+# Both builds write to dist and Vite empties it first. Run the test build
+# before the production build so the deployable production artifacts are
+# what remain in dist.
+npm run build:test
+npm run test:render
 npm run build
 cd /w
 
@@ -32,4 +37,7 @@ find /w/output -type d -empty -delete
 # link latest
 cd /w/output
 HASH="$(cat ./latest.json)"
-ln -sfn "./$HASH" ./latest
+# Remove a stale real directory (e.g. left by an older build) so ln cannot
+# create the link inside it instead of replacing it.
+rm -rf ./latest
+ln -s "./$HASH" ./latest
